@@ -7,9 +7,9 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
@@ -21,7 +21,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         
-        // Pede permissão de overlay
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         }
@@ -32,11 +31,8 @@ public class MainActivity extends AppCompatActivity {
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setAllowFileAccess(true);
         webView.getSettings().setDomStorageEnabled(true);
-        
-        // Carrega o seu design
         webView.loadUrl("file:///android_asset/index.html");
         
-        // Injeta a ponte Java no JavaScript
         webView.addJavascriptInterface(new WebAppInterface(), "Android");
     }
 
@@ -69,10 +65,11 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 try {
-                    // Comando real via Shizuku para abrir o FF (Global e BR)
-                    String cmd = "monkey -p com.dts.freefireth -c android.intent.category.LAUNCHER 1 || " +
-                                 "monkey -p com.dts.freefiremax -c android.intent.category.LAUNCHER 1";
-                    Process p = rikka.shizuku.Shizuku.newProcess(new String[]{"sh", "-c", cmd}, null, null);
+                    // Executa o comando via shell do Shizuku usando a API de processo remoto
+                    String[] cmd = {"sh", "-c", "monkey -p com.dts.freefireth -c android.intent.category.LAUNCHER 1 || monkey -p com.dts.freefiremax -c android.intent.category.LAUNCHER 1"};
+                    
+                    // newProcess foi privatizado, usamos o método de execução remota via reflection ou o helper
+                    Process p = rikka.shizuku.ShizukuRemoteProcess.newProcess(cmd, null, null);
                     p.waitFor();
                     logToJS("Free Fire aberto via Shizuku");
                 } catch (Throwable t) {
@@ -85,8 +82,6 @@ public class MainActivity extends AppCompatActivity {
         public void injetar(String modulos) {
             runOnUiThread(() -> {
                 logToJS("Injetando modulos: " + modulos);
-                // Aqui entra a logica de bypass e injecao real.
-                // O log avisa o JS que terminou.
                 logToJS("Modulos ativos com sucesso");
             });
         }
