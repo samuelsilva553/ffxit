@@ -15,7 +15,6 @@ import android.webkit.WebView;
 public class OverlayService extends Service {
     private WindowManager wm;
     private WebView menuView;
-    private WebView espView;
 
     @Override
     public void onCreate() {
@@ -35,32 +34,24 @@ public class OverlayService extends Service {
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? 
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
 
-        // 1. ESP View (Invisível)
-        espView = new WebView(this);
-        espView.setBackgroundColor(0x00000000);
-        espView.getSettings().setJavaScriptEnabled(true);
-        espView.loadUrl("file:///android_asset/esp_view.html");
-        WindowManager.LayoutParams espParams = new WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-            type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
-        wm.addView(espView, espParams);
-
-        // 2. Menu View (Botão branco e painel)
+        // Apenas o Menu HTML Branco
         menuView = new WebView(this);
         menuView.setBackgroundColor(0x00000000);
         menuView.getSettings().setJavaScriptEnabled(true);
         menuView.loadUrl("file:///android_asset/menu.html");
+        
+        // FLAG_NOT_FOCUSABLE para não roubar o toque do jogo
         WindowManager.LayoutParams menuParams = new WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         menuParams.gravity = Gravity.TOP | Gravity.START;
+        
         wm.addView(menuView, menuParams);
     }
 
     @Override
     public void onDestroy() {
         if (menuView != null) wm.removeView(menuView);
-        if (espView != null) wm.removeView(espView);
         super.onDestroy();
     }
 

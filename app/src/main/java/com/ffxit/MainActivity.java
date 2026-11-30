@@ -20,6 +20,7 @@ public class MainActivity extends AppCompatActivity {
         webView = new WebView(this);
         setContentView(webView);
         webView.getSettings().setJavaScriptEnabled(true);
+        webView.getSettings().setAllowFileAccess(true);
         webView.loadUrl("file:///android_asset/index.html");
         webView.addJavascriptInterface(new Bridge(), "Android");
         
@@ -36,13 +37,13 @@ public class MainActivity extends AppCompatActivity {
                     if (rikka.shizuku.Shizuku.pingBinder()) {
                         if (rikka.shizuku.Shizuku.checkSelfPermission() != 0) {
                             rikka.shizuku.Shizuku.requestPermission(2001);
-                            log("Autorize o Shizuku na tela.");
+                            log("Aguardando permissao do Shizuku...");
                         } else {
                             shizukuOk = true;
-                            log("Shizuku conectado e pronto.");
+                            log("Shizuku conectado e autorizado.");
                         }
                     } else {
-                        log("Shizuku nao esta rodando no celular.");
+                        log("Shizuku nao esta rodando. Abra o app Shizuku.");
                     }
                 } catch (Throwable t) { log("Erro: " + t.getMessage()); }
             });
@@ -53,7 +54,6 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (!shizukuOk) { log("Conecte o Shizuku primeiro!"); return; }
                 try {
-                    // Comando pra abrir o FF via Shizuku
                     String cmd = "monkey -p com.dts.freefireth -c android.intent.category.LAUNCHER 1 || " +
                                  "monkey -p com.dts.freefiremax -c android.intent.category.LAUNCHER 1";
                                  
@@ -63,13 +63,13 @@ public class MainActivity extends AppCompatActivity {
                     Process p = (Process) newProcess.invoke(null, new String[]{"sh", "-c", cmd}, null, null);
                     p.waitFor();
 
-                    log("Free Fire iniciado via Shizuku!");
+                    log("Free Fire aberto. Ativando overlay...");
                     
-                    // Liga o overlay branco e minimiza o app
+                    // So liga o overlay AGORA, depois que o FF abriu
                     startService(new Intent(MainActivity.this, OverlayService.class));
-                    moveTaskToBack(true);
+                    moveTaskToBack(true); // Minimiza o app
                     
-                } catch (Throwable t) { log("Erro ao abrir: " + t.getMessage()); }
+                } catch (Throwable t) { log("Erro ao abrir FF: " + t.getMessage()); }
             });
         }
 
