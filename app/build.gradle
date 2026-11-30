@@ -26,15 +26,17 @@ android {
         }
     }
     buildTypes.debug { signingConfig signingConfigs.debug }
+
+    aaptOptions {
+        noCompress "onnx"
+    }
 }
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'
-    
-    // Força uma versão única e atualizada do Kotlin stdlib
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.17.1'
 }
 
 configurations.all {
