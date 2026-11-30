@@ -1,7 +1,9 @@
 package com.ffxit;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.Service;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
@@ -34,12 +36,27 @@ public class OverlayService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        
+        // OBRIGATÓRIO: Notificação pra não matar o app em segundo plano
+        String CHANNEL_ID = "ffxit_channel";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "FF XIT", NotificationManager.IMPORTANCE_LOW);
+            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);
+        }
+        Notification notification = new Notification.Builder(this, CHANNEL_ID)
+                .setContentTitle("FF XIT PRO")
+                .setContentText("Overlay ativo e IA rodando")
+                .setSmallIcon(android.R.drawable.ic_menu_compass)
+                .build();
+        startForeground(1, notification);
+
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         vision = new VisionEngine(this);
 
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? 
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
 
+        // View do ESP (Invisível ao toque)
         espView = new WebView(this);
         espView.setBackgroundColor(0x00000000);
         espView.getSettings().setJavaScriptEnabled(true);
@@ -54,6 +71,7 @@ public class OverlayService extends Service {
         );
         wm.addView(espView, espParams);
 
+        // View do Menu (Botão + Painel)
         menuView = new WebView(this);
         menuView.setBackgroundColor(0x00000000);
         menuView.getSettings().setJavaScriptEnabled(true);
@@ -68,7 +86,17 @@ public class OverlayService extends Service {
         wm.addView(menuView, menuParams);
     }
 
-    public void startProjection(int resultCode, Intent data) {
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.hasExtra("code")) {
+            int code = intent.getIntExtra("code", 0);
+            Intent data = intent.getParcelableExtra("data");
+            startProjection(code, data);
+        }
+        return START_STICKY;
+    }
+
+    private void startProjection(int resultCode, Intent data) {
         MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         projection = mpm.getMediaProjection(resultCode, data);
         
@@ -81,20 +109,17 @@ public class OverlayService extends Service {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader.getSurface(), null, null);
 
         Handler handler = new Handler(Looper.getMainLooper());
-        imageReader.setOnImageAvailableListener(new ImageReader.OnImageAvailableListener() {
-            @Override
-            public void onImageAvailable(ImageReader reader) {
-                Image image = reader.acquireLatestImage();
-                if (image != null) {
-                    Bitmap bitmap = imageToBitmap(image);
-                    image.close();
-                    
-                    if (bitmap != null) {
-                        vision.detect(bitmap, (x, y, w, h, conf) -> {
-                            String js = String.format("drawEsp(%f, %f, %f, %f, %.1f);", x, y, w, h, conf * 100);
-                            espView.post(() -> espView.evaluateJavascript(js, null));
-                        });
-                    }
+        imageReader.setOnImageAvailableListener(reader -> {
+            Image image = reader.acquireLatestImage();
+            if (image != null) {
+                Bitmap bitmap = imageToBitmap(image);
+                image.close();
+                
+                if (bitmap != null) {
+                    vision.detect(bitmap, (x, y, w, h, conf) -> {
+                        String js = String.format("drawEsp(%f, %f, %f, %f, %.1f);", x, y, w, h, conf * 100);
+                        espView.post(() -> espView.evaluateJavascript(js, null));
+                    });
                 }
             }
         }, handler);
