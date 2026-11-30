@@ -2,33 +2,24 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Inter', sans-serif; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
     body { background: transparent; height: 100vh; overflow: hidden; }
     
-    /* Botão Flutuante + */
-    .fab { position: absolute; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #FFFFFF; color: #000000; font-size: 30px; font-weight: bold; display: flex; justify-content: center; align-items: center; box-shadow: 0 5px 20px rgba(0,0,0,0.5); cursor: pointer; transition: transform 0.3s; }
+    .fab { position: absolute; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #FFFFFF; color: #000; font-size: 30px; font-weight: bold; display: flex; justify-content: center; align-items: center; box-shadow: 0 5px 20px rgba(0,0,0,0.5); transition: transform 0.3s; }
     .fab.open { transform: rotate(45deg); }
     
-    /* Painel Branco */
     .panel { position: absolute; bottom: 100px; right: 30px; width: 280px; background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); transform: scale(0.8); opacity: 0; visibility: hidden; transition: all 0.3s; transform-origin: bottom right; }
     .panel.open { transform: scale(1); opacity: 1; visibility: visible; }
     
-    /* Header e Tabs */
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #F0F0F0; padding-bottom: 10px; }
+    .header { display: flex; justify-content: space-between; border-bottom: 2px solid #F0F0F0; padding-bottom: 10px; }
     .title { font-size: 14px; font-weight: 900; color: #000; }
-    .tabs { display: flex; background: #F0F0F0; border-radius: 8px; padding: 3px; }
-    .tab { flex: 1; padding: 6px; border: none; background: transparent; font-size: 11px; font-weight: 700; color: #888; border-radius: 6px; cursor: pointer; }
-    .tab.active { background: #FFF; color: #000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
     
-    /* Funções */
     .func-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .func { background: #F8F8F8; border: 1px solid #E0E0E0; border-radius: 10px; padding: 10px; cursor: pointer; transition: 0.2s; }
+    .func { background: #F8F8F8; border: 1px solid #E0E0E0; border-radius: 10px; padding: 10px; cursor: pointer; }
     .func.active { background: #000; border-color: #000; }
     .func.active .name, .func.active .desc { color: #FFF; }
-    .func .icon { font-size: 16px; margin-bottom: 4px; }
     .func .name { font-size: 11px; font-weight: 800; color: #000; }
     .func .desc { font-size: 9px; color: #888; }
     .switch { float: right; width: 26px; height: 14px; background: #CCC; border-radius: 10px; position: relative; margin-top: 2px; }
@@ -39,52 +30,30 @@
 </head>
 <body>
     <div class="panel" id="panel">
-        <div class="header">
-            <div class="title">FF XIT PRO</div>
-            <div style="font-size: 10px; font-weight: bold; color: #00FF88;">ATIVO</div>
-        </div>
-        
-        <div class="tabs">
-            <button class="tab active">AIMBOT</button>
-            <button class="tab">VISUAL</button>
-        </div>
-        
+        <div class="header"><div class="title">FF XIT PRO</div></div>
         <div class="func-grid">
-            <div class="func active" onclick="toggle(this)">
-                <div class="icon">🎯</div>
+            <div class="func active" onclick="this.classList.toggle('active')">
                 <div class="switch"></div>
-                <div class="name">AIMBOT</div>
+                <div class="name" style="margin-top:8px;">AIMBOT</div>
                 <div class="desc">Mira auto</div>
             </div>
-            <div class="func active" onclick="toggle(this)">
-                <div class="icon">👁️</div>
+            <div class="func active" onclick="this.classList.toggle('active')">
                 <div class="switch"></div>
-                <div class="name">ESP</div>
+                <div class="name" style="margin-top:8px;">ESP</div>
                 <div class="desc">Ver players</div>
             </div>
-            <div class="func" onclick="toggle(this)">
-                <div class="icon">⚡</div>
+            <div class="func" onclick="this.classList.toggle('active')">
                 <div class="switch"></div>
-                <div class="name">SPEED</div>
+                <div class="name" style="margin-top:8px;">SPEED</div>
                 <div class="desc">Rápido</div>
             </div>
-            <div class="func" onclick="toggle(this)">
-                <div class="icon">🔫</div>
+            <div class="func" onclick="this.classList.toggle('active')">
                 <div class="switch"></div>
-                <div class="name">NO RECOIL</div>
+                <div class="name" style="margin-top:8px;">NO RECOIL</div>
                 <div class="desc">Sem recuo</div>
             </div>
         </div>
     </div>
-
-    <div class="fab" id="fab" onclick="toggleMenu()">+</div>
-
-    <script>
-        function toggleMenu() {
-            document.getElementById('fab').classList.toggle('open');
-            document.getElementById('panel').classList.toggle('open');
-        }
-        function toggle(el) { el.classList.toggle('active'); }
-    </script>
+    <div class="fab" id="fab" onclick="document.getElementById('fab').classList.toggle('open');document.getElementById('panel').classList.toggle('open');">+</div>
 </body>
 </html>
