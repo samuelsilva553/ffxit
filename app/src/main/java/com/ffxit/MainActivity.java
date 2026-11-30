@@ -7,11 +7,11 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
-import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.lang.reflect.Method;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
@@ -65,12 +65,8 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 try {
-                    // Executa o comando via shell do Shizuku usando a API de processo remoto
-                    String[] cmd = {"sh", "-c", "monkey -p com.dts.freefireth -c android.intent.category.LAUNCHER 1 || monkey -p com.dts.freefiremax -c android.intent.category.LAUNCHER 1"};
-                    
-                    // newProcess foi privatizado, usamos o método de execução remota via reflection ou o helper
-                    Process p = rikka.shizuku.ShizukuRemoteProcess.newProcess(cmd, null, null);
-                    p.waitFor();
+                    String cmd = "monkey -p com.dts.freefireth -c android.intent.category.LAUNCHER 1 || monkey -p com.dts.freefiremax -c android.intent.category.LAUNCHER 1";
+                    runShizukuShell(cmd);
                     logToJS("Free Fire aberto via Shizuku");
                 } catch (Throwable t) {
                     logToJS("Erro ao abrir FF: " + t.getMessage());
@@ -88,6 +84,22 @@ public class MainActivity extends AppCompatActivity {
 
         private void logToJS(String msg) {
             webView.evaluateJavascript("log('> " + msg + "', true);", null);
+        }
+
+        // Executa shell via Shizuku usando reflection pra acessar o newProcess privado
+        private void runShizukuShell(String cmd) throws Exception {
+            Method newProcess = rikka.shizuku.Shizuku.class.getDeclaredMethod(
+                "newProcess", String[].class, String[].class, String.class
+            );
+            newProcess.setAccessible(true);
+            Process p = (Process) newProcess.invoke(null, new String[]{"sh", "-c", cmd}, null, null);
+            
+            BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String line;
+            while ((line = br.readLine()) != null) {
+                logToJS(line);
+            }
+            p.waitFor();
         }
     }
 }
