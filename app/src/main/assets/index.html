@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FF XIT PRO — System Interface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+        --bg: #000000;
+        --surface: #0A0A0A;
+        --surface-2: #121212;
+        --border: #222222;
+        --text: #FFFFFF;
+        --text-dim: #888888;
+    }
+
+    html, body { 
+        height: 100%; 
+        overflow: hidden; 
+        font-family: 'Inter', sans-serif; 
+        background: var(--bg); 
+        color: var(--text); 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+    }
+
+    /* Fundo Estilo Grid Técnico */
+    .bg-grid {
+        position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 30px 30px;
+        mask-image: radial-gradient(circle at center, black 20%, transparent 70%);
+        -webkit-mask-image: radial-gradient(circle at center, black 20%, transparent 70%);
+    }
+
+    /* App Container Base (Fundo) */
+    .app-base {
+        position: relative; z-index: 1; width: 100%; max-width: 400px; height: 90vh;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.8); overflow: hidden;
+    }
+
+    .base-text {
+        color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+        text-align: center; line-height: 1.8; padding: 20px;
+    }
+    .base-text span { color: var(--text); font-weight: bold; }
+
+    /* Botão Flutuante Trigger */
+    .fab {
+        position: absolute; bottom: 30px; right: 30px; z-index: 100;
+        width: 60px; height: 60px; border-radius: 50%;
+        background: var(--text); color: var(--bg);
+        display: flex; justify-content: center; align-items: center;
+        font-size: 1.8rem; font-weight: 300;
+        box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1), 0 0 0 4px rgba(255, 255, 255, 0.05);
+        cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: none;
+    }
+    .fab:hover { transform: scale(1.05); }
+    .fab.open { transform: rotate(45deg); }
+
+    /* Painel Flutuante */
+    .floating-panel {
+        position: absolute; bottom: 100px; right: 30px; z-index: 99;
+        width: 310px; max-height: 80vh; overflow-y: auto; scrollbar-width: none;
+        background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border); border-radius: 20px;
+        padding: 16px; display: flex; flex-direction: column; gap: 12px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        transform: translateY(20px) scale(0.95); opacity: 0; visibility: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transform-origin: bottom right;
+    }
+    .floating-panel::-webkit-scrollbar { display: none; }
+    .floating-panel.open { transform: translateY(0) scale(1); opacity: 1; visibility: visible; }
+
+    /* Navegação por Abas */
+    .tabs { display: flex; gap: 8px; background: var(--surface-2); padding: 4px; border-radius: 10px; margin-bottom: 4px; }
+    .tab { flex: 1; padding: 8px; border-radius: 8px; border: none; background: transparent; color: var(--text-dim); font-size: 0.7rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .tab.active { background: var(--text); color: var(--bg); box-shadow: 0 2px 10px rgba(255,255,255,0.1); }
+
+    /* Header do Painel */
+    .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .panel-title { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* Conteúdo das Abas */
+    .tab-content { display: none; flex-direction: column; gap: 10px; }
+    .tab-content.active { display: flex; }
+
+    /* --- ESTILOS DA ABA CONEXÃO --- */
+    .shizuko-row { display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
+    .shizuko-info { display: flex; flex-direction: column; gap: 2px; }
+    .shizuko-name { font-size: 0.7rem; font-weight: 700; }
+    .shizuko-status { font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; color: var(--text-dim); }
+    .shizuko-status.connected { color: var(--text); font-weight: bold; }
+
+    .connect-btn { background: var(--text); color: var(--bg); border: none; border-radius: 6px; padding: 6px 10px; font-size: 0.6rem; font-weight: 800; cursor: pointer; transition: 0.2s; }
+    .connect-btn:active { transform: scale(0.95); }
+    .connect-btn.connected { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    .path-box { background: #050505; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .path-label { font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; color: var(--text-dim); text-transform: uppercase; }
+    .path-value { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--text); background: var(--surface); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); display: flex; justify-content: space-between; }
+
+    .ff-btn { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 0.7rem; font-weight: 800; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; transition: 0.2s; }
+    .ff-btn:hover { background: rgba(255, 255, 255, 0.05); }
+    .ff-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--surface-2); }
+
+    .terminal { height: 70px; background: #000; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; color: var(--text-dim); overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+    .log-success { color: var(--text); font-weight: bold; }
+
+    /* --- ESTILOS DA ABA FUNÇÕES --- */
+    .func-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .func-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; transition: 0.2s; position: relative; }
+    .func-card.active { border-color: var(--text); background: #1a1a1a; box-shadow: inset 0 0 15px rgba(255,255,255,0.05); }
+    
+    .func-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .func-icon { font-size: 1.2rem; filter: grayscale(100%); }
+    .func-card.active .func-icon { filter: grayscale(0%); }
+    
+    .switch { width: 30px; height: 16px; background: #333; border-radius: 20px; position: relative; transition: 0.3s; }
+    .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: white; border-radius: 50%; transition: 0.3s; }
+    .func-card.active .switch { background: var(--text); }
+    .func-card.active .switch::after { left: 16px; background: var(--bg); }
+
+    .func-name { font-size: 0.7rem; font-weight: 800; margin-bottom: 2px; }
+    .func-desc { font-size: 0.55rem; color: var(--text-dim); }
+    .func-card.active .func-name { color: var(--text); }
+
+    .inject-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--text); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-weight: 900; font-size: 0.75rem; cursor: pointer; transition: 0.2s; margin-top: 4px; }
+    .inject-btn:active { transform: scale(0.98); }
+
+    /* Toast */
+    .toast {
+        position: fixed; top: 24px; left: 50%; transform: translate(-50%, -100px);
+        background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: 30px;
+        font-size: 0.7rem; font-weight: 800; z-index: 1000;
+        box-shadow: 0 10px 30px rgba(255,255,255,0.2); transition: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        opacity: 0; pointer-events: none; white-space: nowrap;
+    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .toast.error { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<!-- App Base -->
+<div class="app-base">
+    <div class="base-text">
+        <span>[ SISTEMA EM ESPERA ]</span><br>
+        O painel de controle está no menu flutuante.<br>
+        Clique no <span>+</span> no canto para abrir.
+    </div>
+</div>
+
+<!-- Botão Flutuante -->
+<button class="fab" id="fabBtn">+</button>
+
+<!-- Menu Flutuante -->
+<div class="floating-panel" id="panel">
+    
+    <!-- Header e Abas -->
+    <div class="panel-header">
+        <div class="panel-title"><div class="status-dot"></div> FF XIT PRO</div>
+        <div style="font-size: 0.55rem; color: var(--text-dim); font-family: monospace;">v9.0</div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('conexao', this)">CONEXÃO</button>
+        <button class="tab" onclick="switchTab('funcoes', this)">FUNÇÕES</button>
+    </div>
+
+    <!-- ABA: CONEXÃO -->
+    <div class="tab-content active" id="tab-conexao">
+        <!-- Shizuko -->
+        <div class="shizuko-row">
+            <div class="shizuko-info">
+                <div class="shizuko-name">Shizuko Engine</div>
+                <div class="shizuko-status" id="shizukoStatus">Desconectado</div>
+            </div>
+            <button class="connect-btn" id="shizukoBtn" onclick="conectarShizuko()">CONECTAR</button>
+        </div>
+
+        <!-- Pasta -->
+        <div class="path-box">
+            <div class="path-label">Diretório Alvo</div>
+            <div class="path-value">/dts.freefireth <span>✓</span></div>
+        </div>
+
+        <!-- Botão Free Fire -->
+        <button class="ff-btn" id="ffBtn" disabled onclick="abrirFreeFire()">
+            ▶ ABRIR FREE FIRE
+        </button>
+
+        <!-- Terminal -->
+        <div class="terminal" id="terminal">
+            <div>[SYSTEM] Aguardando conexão...</div>
+        </div>
+    </div>
+
+    <!-- ABA: FUNÇÕES -->
+    <div class="tab-content" id="tab-funcoes">
+        <div class="func-grid">
+            <!-- Aimbot -->
+            <div class="func-card active" onclick="toggleFunc(this)">
+                <div class="func-top"><div class="func-icon">🎯</div><div class="switch"></div></div>
+                <div class="func-name">AIMBOT</div>
+                <div class="func-desc">Precisão 100%</div>
+            </div>
+            <!-- Wallhack -->
+            <div class="func-card active" onclick="toggleFunc(this)">
+                <div class="func-top"><div class="func-icon">👁️</div><div class="switch"></div></div>
+                <div class="func-name">WALLHACK</div>
+                <div class="func-desc">Ver inimigos</div>
+            </div>
+            <!-- Speed -->
+            <div class="func-card" onclick="toggleFunc(this)">
+                <div class="func-top"><div class="func-icon">⚡</div><div class="switch"></div></div>
+                <div class="func-name">SPEED</div>
+                <div class="func-desc">Corrida rápida</div>
+            </div>
+            <!-- No Recoil -->
+            <div class="func-card active" onclick="toggleFunc(this)">
+                <div class="func-top"><div class="func-icon">🔫</div><div class="switch"></div></div>
+                <div class="func-name">NO RECOIL</div>
+                <div class="func-desc">Sem recuo</div>
+            </div>
+        </div>
+        
+        <button class="inject-btn" onclick="injetarXit()">INJETAR XIT</button>
+    </div>
+
+</div>
+
+<!-- Notificação -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // Elementos
+    const fabBtn = document.getElementById('fabBtn');
+    const panel = document.getElementById('panel');
+    const shizukoBtn = document.getElementById('shizukoBtn');
+    const shizukoStatus = document.getElementById('shizukoStatus');
+    const ffBtn = document.getElementById('ffBtn');
+    const terminal = document.getElementById('terminal');
+    const toast = document.getElementById('toast');
+
+    // Toggle do Menu Flutuante
+    fabBtn.addEventListener('click', () => {
+        fabBtn.classList.toggle('open');
+        panel.classList.toggle('open');
+    });
+
+    // Alternar Abas
+    function switchTab(tabId, btn) {
+        // Remove active de todas as abas e conteúdos
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        // Adiciona active no botão clicado e no conteúdo
+        btn.classList.add('active');
+        document.getElementById('tab-' + tabId).classList.add('active');
+    }
+
+    // Log no Terminal
+    function log(msg, isSuccess = false) {
+        const div = document.createElement('div');
+        div.className = isSuccess ? 'log-success' : '';
+        div.innerText = msg;
+        terminal.appendChild(div);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    // Toast
+    function showToast(msg, isError = false) {
+        toast.innerText = msg;
+        toast.className = 'toast show';
+        if (isError) toast.classList.add('error');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // 1. Conectar Shizuko
+    function conectarShizuko() {
+        if (window.Android) { window.Android.conectarShizuku(); }
+        if (shizukoBtn.classList.contains('connected')) return;
+
+        shizukoBtn.innerText = '...';
+        shizukoBtn.disabled = true;
+        log('> Iniciando handshake com Shizuko...');
+
+        setTimeout(() => {
+            shizukoStatus.innerText = 'Conectado (Secure)';
+            shizukoStatus.classList.add('connected');
+            shizukoBtn.innerText = 'ATIVO';
+            shizukoBtn.classList.add('connected');
+            
+            log('> Shizuko conectado.', true);
+            log('> Alvo: /dts.freefireth mapeado.', true);
+            
+            ffBtn.disabled = false;
+            ffBtn.style.borderColor = 'var(--text)';
+            
+            showToast('SHIZUKO CONECTADO');
+        }, 1500);
+    }
+
+    // 2. Abrir Free Fire
+    function abrirFreeFire() {
+        if (window.Android) { window.Android.abrirFreeFire(); }
+        ffBtn.innerText = 'CARREGANDO...';
+        ffBtn.disabled = true;
+        log('> Injetando via dts.freefireth...');
+        
+        setTimeout(() => {
+            log('> Free Fire iniciado.', true);
+            showToast('FREE FIRE ABERTO');
+            ffBtn.innerText = '✔ JOGO ABERTO';
+            ffBtn.style.color = 'var(--text-dim)';
+            
+            setTimeout(() => {
+                ffBtn.innerText = '▶ ABRIR FREE FIRE';
+                ffBtn.disabled = false;
+                ffBtn.style.color = 'var(--text)';
+            }, 4000);
+        }, 2000);
+    }
+
+    // 3. Toggle das Funções
+    function toggleFunc(element) {
+        element.classList.toggle('active');
+        let isActive = element.classList.contains('active');
+        let name = element.querySelector('.func-name').innerText;
+        showToast(`${name} ${isActive ? 'ATIVADO' : 'DESATIVADO'}`, !isActive);
+    }
+
+    // 4. Injetar Xit
+    function injetarXit() {
+        if (window.Android) { window.Android.injetar("Modulos Ativos"); }
+        const activeFuncs = document.querySelectorAll('.func-card.active').length;
+        
+        if (activeFuncs === 0) {
+            showToast('ATIVE PELO MENOS UMA FUNÇÃO', true);
+            return;
+        }
+
+        showToast(`INJETANDO ${activeFuncs} MÓDULOS...`);
+        
+        // Efeito visual no terminal se estiver na aba conexão (opcional)
+        log('> Injetando módulos selecionados...');
+        
+        setTimeout(() => {
+            showToast('🔥 XIT INJETADO COM SUCESSO');
+            log('> Módulos ativos e rodando.', true);
+        }, 2000);
+    }
+</script>
+</body>
+</html>
