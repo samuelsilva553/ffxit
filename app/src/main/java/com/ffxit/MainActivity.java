@@ -33,6 +33,7 @@ public class MainActivity extends AppCompatActivity {
         webView.getSettings().setDomStorageEnabled(true);
         webView.loadUrl("file:///android_asset/index.html");
         
+        try { rikka.shizuku.Shizuku.pingBinder(); } catch (Throwable ignored) {}
         webView.addJavascriptInterface(new WebAppInterface(), "Android");
     }
 
