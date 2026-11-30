@@ -25,6 +25,7 @@ public class OverlayService extends Service {
     private WindowManager wm;
     private WebView menuView;
     private WebView espView;
+    private VisionEngine vision;
     
     private MediaProjection projection;
     private VirtualDisplay virtualDisplay;
@@ -34,11 +35,11 @@ public class OverlayService extends Service {
     public void onCreate() {
         super.onCreate();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        vision = new VisionEngine(this);
 
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? 
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
 
-        // 1. View do ESP (Invisível ao toque, só desenha)
         espView = new WebView(this);
         espView.setBackgroundColor(0x00000000);
         espView.getSettings().setJavaScriptEnabled(true);
@@ -53,7 +54,6 @@ public class OverlayService extends Service {
         );
         wm.addView(espView, espParams);
 
-        // 2. View do Menu (Botão + Painel)
         menuView = new WebView(this);
         menuView.setBackgroundColor(0x00000000);
         menuView.getSettings().setJavaScriptEnabled(true);
@@ -68,7 +68,6 @@ public class OverlayService extends Service {
         wm.addView(menuView, menuParams);
     }
 
-    // Iniciar Captura (Chamado pelo MainActivity após permissão)
     public void startProjection(int resultCode, Intent data) {
         MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         projection = mpm.getMediaProjection(resultCode, data);
@@ -81,20 +80,36 @@ public class OverlayService extends Service {
         virtualDisplay = projection.createVirtualDisplay("FF_XIT", width, height, dpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader.getSurface(), null, null);
 
-        imageReader.setOnImageAvailableListener(reader -> {
-            Image image = reader.acquireLatestImage();
-            if (image != null) {
-                // AQUI A IA TRABALHA:
-                // Transformar o Image em Bitmap e rodar a biblioteca de IA (YOLO/ML Kit)
-                // Exemplo fictício: Detectar inimigo na posição (X, Y) da tela
-                
-                // float enemyX = 400; float enemyY = 800; 
-                // String js = String.format("drawEsp(%f, %f, 50, 120, %f);", enemyX, enemyY, 15.5);
-                // espView.evaluateJavascript(js, null);
-
-                image.close();
+        Handler handler = new Handler(Looper.getMainLooper());
+        imageReader.setOnImageAvailableListener(new ImageReader.OnImageAvailableListener() {
+            @Override
+            public void onImageAvailable(ImageReader reader) {
+                Image image = reader.acquireLatestImage();
+                if (image != null) {
+                    Bitmap bitmap = imageToBitmap(image);
+                    image.close();
+                    
+                    if (bitmap != null) {
+                        vision.detect(bitmap, (x, y, w, h, conf) -> {
+                            String js = String.format("drawEsp(%f, %f, %f, %f, %.1f);", x, y, w, h, conf * 100);
+                            espView.post(() -> espView.evaluateJavascript(js, null));
+                        });
+                    }
+                }
             }
-        }, new Handler(Looper.getMainLooper()), null);
+        }, handler);
+    }
+
+    private Bitmap imageToBitmap(Image image) {
+        Image.Plane[] planes = image.getPlanes();
+        ByteBuffer buffer = planes[0].getBuffer();
+        int pixelStride = planes[0].getPixelStride();
+        int rowStride = planes[0].getRowStride();
+        int rowPadding = rowStride - pixelStride * image.getWidth();
+
+        Bitmap bitmap = Bitmap.createBitmap(image.getWidth() + rowPadding / pixelStride, image.getHeight(), Bitmap.Config.ARGB_8888);
+        bitmap.copyPixelsFromBuffer(buffer);
+        return Bitmap.createBitmap(bitmap, 0, 0, image.getWidth(), image.getHeight());
     }
 
     @Override
